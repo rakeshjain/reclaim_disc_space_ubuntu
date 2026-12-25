@@ -141,7 +141,12 @@ get_prefix_protected_paths() {
     for p in "${builtins[@]}"; do echo "$p"; done
     local configured
     configured="$(config_get_list "protected_paths" "protection" 2>/dev/null)" || true
-    for p in $configured; do echo "$p"; done
+    # Read newline-separated config paths safely; do not use `for p in
+    # $configured` because unquoted word-splitting breaks paths containing
+    # spaces and is fragile under a leaked IFS.
+    while IFS= read -r p; do
+        [[ -n "$p" ]] && echo "$p"
+    done <<< "$configured"
 }
 
 # Exact-only protected paths: root and every mounted filesystem root.

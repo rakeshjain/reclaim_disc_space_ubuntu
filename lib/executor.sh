@@ -131,8 +131,11 @@ needs_confirmation() {
 # ---------------------------------------------------------------------------
 execute_action() {
     local record="$1"
-    local IFS='|'
-    local -a fields=($record)
+    # Split the pipe-separated record with IFS scoped to this read only;
+    # do NOT leak IFS='|' into callees (validate_path_safe / safety checks
+    # iterate newline-separated lists and would break under IFS='|').
+    local -a fields=()
+    IFS='|' read -ra fields <<< "$record"
     local id="${fields[0]}" module="${fields[1]}" op="${fields[2]}"
     local target="${fields[3]}" bytes="${fields[4]}" risk="${fields[5]}"
     local approval="${fields[6]}" desc="${fields[7]}" cons="${fields[8]}"
@@ -172,14 +175,15 @@ execute_action() {
         return 1
     fi
 
-    # Confirmation (risk-aware: L3 requires typed confirmation, never auto-approved)
-    if [[ "$approval" == "manual" || "$risk" == "L3" ]]; then
+    # Confirmation (risk-aware: L2/L3 require confirmation; L1 auto-approves
+    # only with --yes, handled inside confirm()). Never execute L2/L3 without
+    # explicit approval in non-interactive clean mode.
+    if [[ "$risk" == "L2" || "$risk" == "L3" || "$approval" == "manual" ]]; then
         if [[ "$risk" == "L3" ]]; then
             if ! confirm_typed "$id" "$desc"; then
                 SKIPPED_ACTIONS+=("$record"); return 0
             fi
         else
-            # L2 category confirmation; L1 handled by caller/profile.
             if ! confirm "$desc" "$risk"; then
                 SKIPPED_ACTIONS+=("$record"); return 0
             fi
@@ -242,8 +246,9 @@ execute_pending() {
     local count=0 executed=0 skipped=0
     local record
     for record in "${DISCOVERED_ACTIONS[@]}"; do
-        local IFS='|'
-        local -a fields=($record)
+        # Split with IFS scoped to this read only (see execute_action).
+        local -a fields=()
+        IFS='|' read -ra fields <<< "$record"
         local mod="${fields[1]}"
         [[ -n "$module_filter" && "$mod" != "$module_filter" ]] && continue
         count=$((count+1))

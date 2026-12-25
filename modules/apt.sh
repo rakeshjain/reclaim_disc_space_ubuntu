@@ -98,10 +98,10 @@ count_old_kernel_packages() {
     local pkg
     while IFS= read -r pkg; do
         [[ -z "$pkg" ]] && continue
-        # Skip current kernel, newest, metapackages, headers-only, generic metapackage
+        # Skip current kernel, newest, metapackages
         case "$pkg" in
             *"$current"*) continue ;;
-            *-generic-hwe|*-generic$|-all) continue ;;
+            *-generic-hwe|*-generic$) continue ;;
         esac
         count=$((count + 1))
     done < <(dpkg -l 2>/dev/null | awk '/^ii[[:space:]]+linux-image-[0-9]/ {print $2}')
@@ -144,17 +144,15 @@ apt_execute() {
         apt_remove_old_kernel)
             # Never manually delete kernel files; use apt.
             local current newest
-            current="$(uname -r | sed 's/-generic$//')"
-            # Determine kernels to keep: current + newest installed
+            current="$(uname -r)"
+            # Determine kernels to keep: the exact running kernel + newest installed
             local kernels
             kernels="$(dpkg -l 2>/dev/null | awk '/^ii[[:space:]]+linux-image-[0-9]+-/ {print $2}' | sort -V)"
             local keep=()
             local remove=()
             while IFS= read -r k; do
                 [[ -z "$k" ]] && continue
-                case "$k" in
-                    *"$current"*) keep+=("$k") ;;
-                esac
+                [[ "$k" == "$current" ]] && keep+=("$k")
             done <<< "$kernels"
             # keep newest too
             local newest_kernel
