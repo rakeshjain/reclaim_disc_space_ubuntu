@@ -92,7 +92,7 @@ confirm() {
   if [[ "$ASSUME_YES" == "true" ]]; then
     return 0
   fi
-  read -p "$prompt [y/N] " -n 1 -r
+  read -p "$prompt [y/N] " -n 1 -r || true
   echo
   if [[ $REPLY =~ ^[Yy]$ ]]; then
     return 0
@@ -168,7 +168,7 @@ fi
 
 step "Safely managing kernel versions..."
 CURRENT_KERNEL=$(uname -r | sed -r 's/-[a-z]+//')
-KERNEL_PKGS=$(dpkg --list | grep '^ii\s*linux-image-[0-9]' | awk '{print $2}' | sort -V)
+KERNEL_PKGS=$(dpkg --list | grep '^ii\s*linux-image-[0-9]' | awk '{print $2}' | sort -V || true)
 
 if [[ -z "$KERNEL_PKGS" ]]; then
   info "No kernel packages found to manage."
@@ -263,7 +263,7 @@ if [[ "$ASSUME_YES" == "true" ]]; then
     info "Non-interactive mode: Setting journal limit to default ${NEW_LIMIT}."
   fi
 else
-  read -p "👉 Enter new journal log size limit (e.g., 200M, 500M, 1G) or press Enter to skip: " NEW_LIMIT
+  read -p "👉 Enter new journal log size limit (e.g., 200M, 500M, 1G) or press Enter to skip: " NEW_LIMIT || true
 fi
 
 if [[ -n "$NEW_LIMIT" ]]; then
@@ -282,7 +282,7 @@ if [[ -n "$NEW_LIMIT" ]]; then
     fi
   done
   
-  run_cmd sudo systemctl restart systemd-journald
+  run_cmd sudo systemctl restart systemd-journald || true
   success "Journal configuration updated. Size limit set to ${NEW_LIMIT}."
 fi
 
@@ -338,7 +338,7 @@ if command -v snap &> /dev/null; then
   if [[ -n "$DISABLED_SNAPS" ]]; then
     echo "$DISABLED_SNAPS" | while read -r snapname revision; do
       info "Removing old revision $revision of snap $snapname..."
-      run_cmd sudo snap remove "$snapname" --revision="$revision"
+      run_cmd sudo snap remove "$snapname" --revision="$revision" || true
     done
   fi
 fi
@@ -446,7 +446,7 @@ fi
 header "DISK USAGE SUMMARY"
 
 AFTER_FREE=$(df / | awk 'NR==2 {print $4}')
-RECLAIMED=$((AFTER_FREE - BEFORE_FREE))
+RECLAIMED=$(( AFTER_FREE > BEFORE_FREE ? AFTER_FREE - BEFORE_FREE : 0 ))
 
 echo -e "${GREEN}=== FINAL DISK USAGE ===${RESET}"
 df -hT /
