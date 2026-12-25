@@ -12,22 +12,34 @@ A simple, interactive bash script to help reclaim disk space on Ubuntu by cleani
 
 ## What the script does (with your confirmation at each step)
 
-1. APT cache cleanup
-   - Runs `apt-get clean` and `apt-get autoclean` to remove cached .deb files (does not remove installed software)
-2. Remove unused packages
-   - Runs `apt-get autoremove -y` to prune orphaned dependencies
-3. Clean old system logs
-   - Runs `journalctl --vacuum-time=7d` and removes compressed/rotated logs to free space
-4. Purge old kernels
-   - Keeps current (and typically previous) kernel; removes older ones using apt
-5. Clean old Snap revisions
-   - Removes disabled (old) Snap package revisions while keeping active ones
-6. Identify large files
-   - Lists top 20 files larger than 100MB for your manual review (no automatic deletion)
-7. Configure journald log size (optional)
-   - Backs up `/etc/systemd/journald.conf` and lets you set limits like SystemMaxUse, SystemKeepFree, etc., then restarts journald
+1. **APT Cache & Package List Cleanup**
+   - Runs `apt-get clean` and `apt-get autoclean` to remove cached `.deb` files (does not remove installed software).
+   - Safely purges PackageKit/Software Center caches.
+   - Optionally clears APT package lists cache (`/var/lib/apt/lists/*`) to free 300-500MB.
+2. **Remove Unused Packages**
+   - Runs `apt-get autoremove -y --purge` to prune orphaned dependencies.
+   - Safely purges residual configuration files (`rc` packages).
+3. **Clean & Limit System Logs & Coredumps**
+   - Vacuums systemd journal logs to a limit of 7 days or 100MB.
+   - Deletes rotated/compressed log files and systemd crash reports/coredumps.
+4. **Purge Old Kernels**
+   - Keeps current (and typically previous) kernel; removes older ones using apt.
+5. **Optimize Snap Packages**
+   - Configures Snap to retain a maximum of 2 versions (`refresh.retain=2`).
+   - Removes disabled/old Snap package revisions while keeping active ones.
+6. **Clean User Cache & Web Browser Caches**
+   - Deletes general cache files, thumbnails, and trash contents.
+   - Cleans temporary web browser caches (Google Chrome, Firefox, Brave, Chromium).
+7. **Optimize GNOME Tracker**
+   - Wipes file indexing databases and cache to reclaim space.
+8. **Inspect Swap Files & Advice**
+   - Discovers active/inactive swap files and lists step-by-step instructions to safely shrink or delete unused ones.
+9. **Identify Large Files**
+   - Lists top 10 files larger than 100MB for your manual review (no automatic deletion).
+10. **Configure journald Log Size (optional)**
+    - Backs up `/etc/systemd/journald.conf` and lets you set limits like SystemMaxUse, SystemKeepFree, etc., then restarts journald. In non-interactive mode (`-y`), it sets a default limit of 100MB if none is present.
 
-The script also shows disk usage (df -h) before and after cleanup and prints an approximate "space reclaimed" summary.
+The script also shows disk usage (`df -hT`) before and after cleanup and prints an approximate "space reclaimed" summary.
 
 ## Requirements
 
