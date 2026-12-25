@@ -1,0 +1,5 @@
+# Generated cleanup plan (machine-generated proposal, regenerated per run)
+cleanup-plan.json
+
+# Generated run reports (produced by each script execution)
+reports/
